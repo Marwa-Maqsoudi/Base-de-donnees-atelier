@@ -156,19 +156,24 @@ class DepotSQL(Depot):
         self.conn.close()
 
     def ajouter_machines(self, machines):
-        raise NotImplementedError("à compléter")
+        with self.conn:
+            for fiche in machines.values():
+                base.ajouter_machine(self.conn, fiche)
 
     def importer_releves(self, releves):
-        raise NotImplementedError("à compléter")
+        with self.conn:
+            return base.ajouter_releves(self.conn, releves)
 
     def moyennes(self):
-        raise NotImplementedError("à compléter")
+        return base.moyennes(self.conn)
 
     def alertes(self):
-        raise NotImplementedError("à compléter")
+        return base.alertes(self.conn)
 
     def releves_de(self, machine_id):
-        raise NotImplementedError("à compléter")
+        if base.chercher_machine(self.conn, machine_id) is None:
+            raise MachineInconnue(machine_id)
+        return base.releves_de(self.conn, machine_id)
 
     # --- Étape 7
     def classement(self):
@@ -177,4 +182,11 @@ class DepotSQL(Depot):
 
 def rapport(depot: Depot) -> str:
     """Le texte du rapport, construit uniquement avec les méthodes de Depot (polymorphisme)."""
-    raise NotImplementedError("à compléter")
+    lignes = ["Moyennes par machine :"]
+    for machine, (temp, vib) in depot.moyennes().items():
+        lignes.append(f"  {machine}  température {temp:5.1f}   vibration {vib:4.2f}")
+    alertes = depot.alertes()
+    lignes.append(f"Relevés en alerte : {len(alertes)}")
+    for machine, horodatage in alertes:
+        lignes.append(f"  {horodatage}  {machine}")
+    return "\n".join(lignes)

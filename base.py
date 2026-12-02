@@ -110,22 +110,56 @@ def chercher_machine_dangereuse(conn: sqlite3.Connection, identifiant: str) -> l
 # --- Étape 3 : interroger ------------------------------------------------------------------------
 def moyennes(conn: sqlite3.Connection) -> dict[str, tuple[float, float]]:
     """{machine: (température moyenne à 0,1 près, vibration moyenne à 0,01 près)}, par machine."""
-    raise NotImplementedError("à compléter")
+    lignes = conn.execute("""
+        SELECT machine_id,
+               ROUND(AVG(temperature), 1),
+               ROUND(AVG(vibration), 2)
+        FROM releves
+        GROUP BY machine_id
+        ORDER BY machine_id
+    """)
+    return {
+        machine: (temperature, vibration)
+        for machine, temperature, vibration in lignes
+    }
 
 
 def alertes(conn: sqlite3.Connection) -> list[tuple[str, str]]:
     """Relevés au-dessus d'un seuil de leur machine : [(machine, horodatage)], par date et machine."""
-    raise NotImplementedError("à compléter")
+    lignes = conn.execute("""
+        SELECT r.machine_id, r.horodatage
+        FROM releves AS r
+        JOIN machines AS m ON m.id = r.machine_id
+        WHERE r.temperature > m.temp_max OR r.vibration > m.vib_max
+        ORDER BY r.horodatage, r.machine_id
+    """)
+    return [tuple(ligne) for ligne in lignes]
 
 
 def releves_de(conn: sqlite3.Connection, machine_id: str) -> list[tuple[str, float, float]]:
     """Les relevés d'une machine, du plus ancien au plus récent : [(horodatage, temp., vibration)]."""
-    raise NotImplementedError("à compléter")
+    lignes = conn.execute(
+        """
+        SELECT horodatage, temperature, vibration
+        FROM releves
+        WHERE machine_id = ?
+        ORDER BY horodatage
+        """,
+        (machine_id,),
+    )
+    return [tuple(ligne) for ligne in lignes]
 
 
 def machines_silencieuses(conn: sqlite3.Connection) -> list[str]:
     """Les machines sans aucun relevé, triées."""
-    raise NotImplementedError("à compléter")
+    lignes = conn.execute("""
+        SELECT m.id
+        FROM machines AS m
+        LEFT JOIN releves AS r ON r.machine_id = m.id
+        WHERE r.id IS NULL
+        ORDER BY m.id
+    """)
+    return [ligne[0] for ligne in lignes]
 
 
 # --- Étape 4 : une transaction -------------------------------------------------------------------

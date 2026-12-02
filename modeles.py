@@ -26,3 +26,13 @@ class Machine(Base):
 
 # --- Étape 5 : le modèle Releve -----------------------------------------------------------------
 # À vous : écrivez ici la classe Releve (énoncé, étape 5).
+class Releve(Base):
+    __tablename__ = "releves"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    machine_id: Mapped[str] = mapped_column(ForeignKey("machines.id"))
+    horodatage: Mapped[str]
+    temperature: Mapped[float]
+    vibration: Mapped[float] = mapped_column(CheckConstraint("vibration >= 0"))
+
+    machine: Mapped[Machine] = relationship(back_populates="releves")

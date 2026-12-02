@@ -170,7 +170,22 @@ def enregistrer_intervention(conn: sqlite3.Connection, machine_id: str, date: st
     MachineInconnue si la machine n'existe pas. Si l'insertion échoue (durée nulle ou négative :
     sqlite3.IntegrityError), la mise à jour est annulée. Renvoie l'identifiant de l'intervention.
     """
-    raise NotImplementedError("à compléter")
+    with conn:
+        curseur = conn.execute(
+            "UPDATE machines SET derniere_revision = ? WHERE id = ?",
+            (date, machine_id),
+        )
+        if curseur.rowcount == 0:
+            raise MachineInconnue(machine_id)
+
+        curseur = conn.execute(
+            """
+            INSERT INTO interventions (machine_id, date, technicien, duree_min)
+            VALUES (?, ?, ?, ?)
+            """,
+            (machine_id, date, technicien, duree_min),
+        )
+        return curseur.lastrowid
 
 
 # --- Étape 7 : le classement ---------------------------------------------------------------------

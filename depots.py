@@ -10,7 +10,7 @@ from sqlalchemy.orm import Session
 
 import base
 from exceptions import MachineInconnue
-from modeles import Base, Machine, Releve
+from modeles import Base, Machine, Releve, Intervention
 
 
 class Depot(ABC):
@@ -158,6 +158,22 @@ class DepotORM(Depot):
         with Session(self.moteur) as session:
             return [tuple(ligne) for ligne in session.execute(requete)]
 
+    def enregistrer_intervention(self, machine_id, date, technicien, duree_min):
+        with Session(self.moteur) as session, session.begin():
+            machine = session.get(Machine, machine_id)
+            if machine is None:
+                raise MachineInconnue(machine_id)
+
+            machine.derniere_revision = date
+            intervention = Intervention(
+                machine_id=machine_id,
+                date=date,
+                technicien=technicien,
+                duree_min=duree_min,
+            )
+            session.add(intervention)
+            session.flush()
+            return intervention.id
 
 # --- Étape 6 : le dépôt sqlite3 et le rapport ----------------------------------------------------
 class DepotSQL(Depot):
